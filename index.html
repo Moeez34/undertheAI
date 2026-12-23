@@ -1,0 +1,638 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Neural Networks â€” A Deep Dive</title>
+  <meta name="description" content="A cinematic, interactive deep dive into neural networks, tokens, embeddings, and transformers.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+
+  <!-- Navigation -->
+  <nav class="nav" id="nav">
+    <div class="nav-inner">
+      <div class="nav-brand"></div>
+      <div class="nav-links">
+        <a href="#neural-networks" class="nav-link">Neural Networks</a>
+        <a href="#tokens" class="nav-link">Tokens</a>
+        <a href="#embeddings" class="nav-link">Embeddings</a>
+        <a href="#transformers" class="nav-link">Transformers</a>
+      </div>
+      <div class="nav-index"></div>
+    </div>
+  </nav>
+
+  <!-- HERO: 3D BRAIN -->
+  <section class="hero" id="hero">
+    <canvas id="brainCanvas" class="brain-canvas"></canvas>
+    <div class="hero-vignette" aria-hidden="true"></div>
+    <div class="hero-glow hero-glow-left" aria-hidden="true"></div>
+    <div class="hero-glow hero-glow-right" aria-hidden="true"></div>
+
+    <div class="hero-overlay hero-overlay-minimal">
+      <div class="hero-top">
+        <h1 class="hero-heading">How AI works<br>under the hood.</h1>
+      </div>
+      <div class="hero-center hero-center-minimal">
+        <p class="hero-lead hero-lead-solo">How layers of simple math learn to see, speak, and create &mdash; from a single neuron to a transformer.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTRO STRIP -->
+  <section class="intro-strip">
+    <div class="container">
+      <div class="intro-grid">
+        <p class="intro-statement">A neural network is not a brain. <span class="text-glow">It's a mathematical function</span> that learned to be useful.</p>
+        <p class="intro-body">It takes numbers in, multiplies them by learned weights, bends the result through nonlinearities, and produces an output. Stack enough of these layers, feed them enough data, and the function learns patterns no human explicitly programmed.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 01: NEURAL NETWORKS -->
+  <section class="chapter" id="neural-networks">
+    <div class="container">
+      <div class="chapter-header">
+        <div class="chapter-label">
+          <span class="chapter-num">01 / 04</span>
+          <span class="chapter-line"></span>
+          <span class="chapter-tag">The Foundation</span>
+        </div>
+        <h2 class="chapter-title">The Neural<br><span class="text-glow">Network.</span></h2>
+        <p class="chapter-lead">At its core, a neural network is a composition of simple operations: weighted sums, biases, and nonlinear activations. The magic isn't in any single piece &mdash; it's in what emerges when millions of them learn together.</p>
+      </div>
+
+      <!-- The Neuron -->
+      <div class="block">
+        <div class="block-grid">
+          <div class="block-text">
+            <p class="block-kicker">The smallest unit</p>
+            <h3 class="block-title">A single neuron.</h3>
+            <p class="block-p">A neuron takes inputs <span class="math-inline">x<sub>1</sub>, x<sub>2</sub>, ..., x<sub>n</sub></span>, multiplies each by a <em>weight</em> <span class="math-inline">w<sub>i</sub></span> (how important is this input?), adds a <em>bias</em> <span class="math-inline">b</span> (a baseline nudge), and passes the result through an <em>activation function</em>.</p>
+            <p class="block-p">The weights and bias are the <strong>learned parameters</strong>. Training is the process of finding the values that make the neuron's output useful.</p>
+            <div class="math-card">
+              <p class="math-label">The neuron equation</p>
+              <div class="math-display">
+                <span class="math-big">y = f( <span class="math-sigma">&Sigma;</span> w<sub>i</sub>x<sub>i</sub> + b )</span>
+              </div>
+              <div class="math-legend">
+                <span><span class="dot dot-blue"></span>x<sub>i</sub> = inputs</span>
+                <span><span class="dot dot-cyan"></span>w<sub>i</sub> = weights</span>
+                <span><span class="dot dot-violet"></span>b = bias</span>
+                <span><span class="dot dot-white"></span>f = activation</span>
+              </div>
+            </div>
+          </div>
+          <div class="block-visual">
+            <div class="viz-card">
+              <div class="viz-header">
+                <span class="viz-tag">Interactive</span>
+                <span class="viz-title">Tune a neuron</span>
+              </div>
+              <div class="neuron-lab">
+                <div class="neuron-inputs">
+                  <div class="n-input">
+                    <label class="n-label" for="n_x1">Input x<sub>1</sub></label>
+                    <input type="range" id="n_x1" min="0" max="100" value="60" class="slider">
+                    <span class="n-val" id="n_x1v">0.60</span>
+                  </div>
+                  <div class="n-input">
+                    <label class="n-label" for="n_w1">Weight w<sub>1</sub></label>
+                    <input type="range" id="n_w1" min="-100" max="100" value="80" class="slider">
+                    <span class="n-val" id="n_w1v">0.80</span>
+                  </div>
+                  <div class="n-input">
+                    <label class="n-label" for="n_x2">Input x<sub>2</sub></label>
+                    <input type="range" id="n_x2" min="0" max="100" value="40" class="slider">
+                    <span class="n-val" id="n_x2v">0.40</span>
+                  </div>
+                  <div class="n-input">
+                    <label class="n-label" for="n_w2">Weight w<sub>2</sub></label>
+                    <input type="range" id="n_w2" min="-100" max="100" value="-30" class="slider">
+                    <span class="n-val" id="n_w2v">-0.30</span>
+                  </div>
+                  <div class="n-input">
+                    <label class="n-label" for="n_bias">Bias b</label>
+                    <input type="range" id="n_bias" min="-100" max="100" value="10" class="slider">
+                    <span class="n-val" id="n_biasv">0.10</span>
+                  </div>
+                  <div class="n-input">
+                    <label class="n-label" for="n_act">Activation f</label>
+                    <select id="n_act" class="select">
+                      <option value="sigmoid" selected>Sigmoid</option>
+                      <option value="relu">ReLU</option>
+                      <option value="tanh">Tanh</option>
+                      <option value="linear">Linear (none)</option>
+                    </select>
+                    <span class="n-val"></span>
+                  </div>
+                </div>
+                <div class="neuron-readout">
+                  <div class="readout-row">
+                    <span class="readout-label">z = w<sub>1</sub>x<sub>1</sub> + w<sub>2</sub>x<sub>2</sub> + b</span>
+                    <span class="readout-value" id="n_z">0.46</span>
+                  </div>
+                  <div class="readout-row readout-row-main">
+                    <span class="readout-label">output = f(z)</span>
+                    <span class="readout-value readout-glow" id="n_y">0.613</span>
+                  </div>
+                  <div class="neuron-bar-track">
+                    <div class="neuron-bar-fill" id="n_bar" style="width:61%"></div>
+                  </div>
+                  <p class="readout-hint" id="n_hint">The neuron is moderately activated. Try pushing the bias negative or flipping a weight.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  
+  <!-- LAYERS & FORWARD PASS -->
+  <section class="chapter chapter-dim">
+    <div class="container">
+      <div class="block">
+        <div class="block-grid block-grid-flip">
+          <div class="block-visual">
+            <div class="viz-card">
+              <div class="viz-header">
+                <span class="viz-tag">Architecture</span>
+                <span class="viz-title">Layers of a network</span>
+              </div>
+              <div class="network-diagram" id="networkDiagram">
+                <svg viewBox="0 0 520 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagram of a neural network with input, hidden, and output layers">
+                  <defs>
+                    <filter id="glow">
+                      <feGaussianBlur stdDeviation="3" result="blur"/>
+                      <feMerge>
+                        <feMergeNode in="blur"/>
+                        <feMergeNode in="SourceGraphic"/>
+                      </feMerge>
+                    </filter>
+                    <filter id="glowStrong">
+                      <feGaussianBlur stdDeviation="5" result="blur"/>
+                      <feMerge>
+                        <feMergeNode in="blur"/>
+                        <feMergeNode in="SourceGraphic"/>
+                      </feMerge>
+                    </filter>
+                    <linearGradient id="lineGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" style="stop-color:#FFFFFF;stop-opacity:0.05"/>
+                      <stop offset="50%" style="stop-color:#FFFFFF;stop-opacity:0.35"/>
+                      <stop offset="100%" style="stop-color:#D8D8D8;stop-opacity:0.05"/>
+                    </linearGradient>
+                  </defs>
+                  <!-- connections (drawn by JS for subtle animation, but static fallback here) -->
+                  <g id="nn-lines" stroke="url(#lineGrad)" stroke-width="0.8" fill="none">
+                    <!-- input to hidden1 -->
+                    <line x1="80" y1="90" x2="200" y2="60"/><line x1="80" y1="90" x2="200" y2="130"/><line x1="80" y1="90" x2="200" y2="200"/><line x1="80" y1="90" x2="200" y2="270"/>
+                    <line x1="80" y1="170" x2="200" y2="60"/><line x1="80" y1="170" x2="200" y2="130"/><line x1="80" y1="170" x2="200" y2="200"/><line x1="80" y1="170" x2="200" y2="270"/>
+                    <line x1="80" y1="250" x2="200" y2="60"/><line x1="80" y1="250" x2="200" y2="130"/><line x1="80" y1="250" x2="200" y2="200"/><line x1="80" y1="250" x2="200" y2="270"/>
+                    <!-- hidden1 to hidden2 -->
+                    <line x1="200" y1="60" x2="320" y2="90"/><line x1="200" y1="60" x2="320" y2="170"/><line x1="200" y1="60" x2="320" y2="250"/>
+                    <line x1="200" y1="130" x2="320" y2="90"/><line x1="200" y1="130" x2="320" y2="170"/><line x1="200" y1="130" x2="320" y2="250"/>
+                    <line x1="200" y1="200" x2="320" y2="90"/><line x1="200" y1="200" x2="320" y2="170"/><line x1="200" y1="200" x2="320" y2="250"/>
+                    <line x1="200" y1="270" x2="320" y2="90"/><line x1="200" y1="270" x2="320" y2="170"/><line x1="200" y1="270" x2="320" y2="250"/>
+                    <!-- hidden2 to output -->
+                    <line x1="320" y1="90" x2="440" y2="130"/><line x1="320" y1="90" x2="440" y2="210"/>
+                    <line x1="320" y1="170" x2="440" y2="130"/><line x1="320" y1="170" x2="440" y2="210"/>
+                    <line x1="320" y1="250" x2="440" y2="130"/><line x1="320" y1="250" x2="440" y2="210"/>
+                  </g>
+                  <!-- nodes -->
+                  <g filter="url(#glow)">
+                    <!-- input -->
+                    <circle cx="80" cy="90" r="10" fill="#111111" stroke="#FFFFFF" stroke-width="1.5"/>
+                    <circle cx="80" cy="170" r="10" fill="#111111" stroke="#FFFFFF" stroke-width="1.5"/>
+                    <circle cx="80" cy="250" r="10" fill="#111111" stroke="#FFFFFF" stroke-width="1.5"/>
+                    <!-- hidden 1 -->
+                    <circle cx="200" cy="60" r="10" fill="#111111" stroke="#D8D8D8" stroke-width="1.5"/>
+                    <circle cx="200" cy="130" r="10" fill="#111111" stroke="#D8D8D8" stroke-width="1.5"/>
+                    <circle cx="200" cy="200" r="10" fill="#111111" stroke="#D8D8D8" stroke-width="1.5"/>
+                    <circle cx="200" cy="270" r="10" fill="#111111" stroke="#D8D8D8" stroke-width="1.5"/>
+                    <!-- hidden 2 -->
+                    <circle cx="320" cy="90" r="10" fill="#111111" stroke="#D8D8D8" stroke-width="1.5"/>
+                    <circle cx="320" cy="170" r="10" fill="#111111" stroke="#D8D8D8" stroke-width="1.5"/>
+                    <circle cx="320" cy="250" r="10" fill="#111111" stroke="#D8D8D8" stroke-width="1.5"/>
+                    <!-- output -->
+                    <circle cx="440" cy="130" r="11" fill="#1A1A1A" stroke="#BEBEBE" stroke-width="1.8"/>
+                    <circle cx="440" cy="210" r="11" fill="#1A1A1A" stroke="#BEBEBE" stroke-width="1.8"/>
+                  </g>
+                  <!-- inner dots -->
+                  <g fill="#D8D8D8">
+                    <circle cx="80" cy="90" r="3"/><circle cx="80" cy="170" r="3"/><circle cx="80" cy="250" r="3"/>
+                    <circle cx="200" cy="60" r="3"/><circle cx="200" cy="130" r="3"/><circle cx="200" cy="200" r="3"/><circle cx="200" cy="270" r="3"/>
+                    <circle cx="320" cy="90" r="3"/><circle cx="320" cy="170" r="3"/><circle cx="320" cy="250" r="3"/>
+                    <circle cx="440" cy="130" r="3.5" fill="#BEBEBE"/><circle cx="440" cy="210" r="3.5" fill="#BEBEBE"/>
+                  </g>
+                  <!-- labels -->
+                  <g font-family="SF Mono, ui-monospace, monospace" font-size="10" fill="#777777" text-anchor="middle">
+                    <text x="80" y="315">INPUT</text>
+                    <text x="200" y="315">HIDDEN 1</text>
+                    <text x="320" y="315">HIDDEN 2</text>
+                    <text x="440" y="315">OUTPUT</text>
+                  </g>
+                  <g font-family="SF Mono, ui-monospace, monospace" font-size="9" fill="#777777" text-anchor="end">
+                    <text x="58" y="93">x&#x2081;</text>
+                    <text x="58" y="173">x&#x2082;</text>
+                    <text x="58" y="253">x&#x2083;</text>
+                  </g>
+                  <g font-family="SF Mono, ui-monospace, monospace" font-size="9" fill="#BEBEBE" text-anchor="start">
+                    <text x="462" y="133">&#x0177;&#x2081;</text>
+                    <text x="462" y="213">&#x0177;&#x2082;</text>
+                  </g>
+                </svg>
+              </div>
+              <p class="viz-caption">Each connection carries a weight. The signal flows left to right &mdash; a <em>forward pass</em>.</p>
+            </div>
+          </div>
+          <div class="block-text">
+            <p class="block-kicker">From one to many</p>
+            <h3 class="block-title">Layers create power.</h3>
+            <p class="block-p">A single neuron can only draw a simple boundary. But stack neurons into <strong>layers</strong>, and the network can learn incredibly complex patterns.</p>
+            <div class="layer-list">
+              <div class="layer-item">
+                <span class="layer-marker"></span>
+                <div>
+                  <p class="layer-name">Input layer</p>
+                  <p class="layer-desc">Receives the raw numbers: pixels, token IDs, sensor readings. No computation, just handoff.</p>
+                </div>
+              </div>
+              <div class="layer-item">
+                <span class="layer-marker"></span>
+                <div>
+                  <p class="layer-name">Hidden layers</p>
+                  <p class="layer-desc">Where the learning happens. Each layer transforms the representation, extracting higher-level features. Early layers learn edges; deeper layers learn concepts.</p>
+                </div>
+              </div>
+              <div class="layer-item">
+                <span class="layer-marker"></span>
+                <div>
+                  <p class="layer-name">Output layer</p>
+                  <p class="layer-desc">Produces the answer: a class probability, a predicted next token, a generated pixel value.</p>
+                </div>
+              </div>
+            </div>
+            <p class="block-p">This is called a <strong>feedforward</strong> network because data flows in one direction. The "deep" in deep learning simply means many hidden layers.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Forward / Loss / Backprop -->
+      <div class="block">
+        <div class="section-split-header">
+          <p class="block-kicker">How it learns</p>
+          <h3 class="block-title">The learning loop.</h3>
+          <p class="block-p block-p-wide">A network learns by making a guess, measuring how wrong it was, and nudging every weight in the direction that reduces the error. Repeat millions of times.</p>
+        </div>
+        <div class="learn-grid">
+          <div class="learn-card">
+            <div class="learn-num">A</div>
+            <h4 class="learn-title">Forward pass</h4>
+            <p class="learn-desc">Input flows through every layer. Each neuron computes <span class="math-inline">f(&Sigma;wx + b)</span> and passes the result forward. The network produces a prediction <span class="math-inline">&#x0177;</span>.</p>
+            <div class="learn-formula">x &rarr; h<sub>1</sub> &rarr; h<sub>2</sub> &rarr; &#x0177;</div>
+          </div>
+          <div class="learn-card">
+            <div class="learn-num">B</div>
+            <h4 class="learn-title">Loss function</h4>
+            <p class="learn-desc">Compare the prediction to the real answer. The <em>loss</em> is a single number measuring how wrong the network is. Lower is better.</p>
+            <div class="learn-formula">L = (y &minus; &#x0177;)<sup>2</sup> <span class="formula-note">MSE example</span></div>
+          </div>
+          <div class="learn-card">
+            <div class="learn-num">C</div>
+            <h4 class="learn-title">Backpropagation</h4>
+            <p class="learn-desc">Use calculus (the chain rule) to compute how much each weight contributed to the error. This gives a <em>gradient</em> for every parameter.</p>
+            <div class="learn-formula">&part;L / &part;w &nbsp;=&nbsp; "how w affected the error"</div>
+          </div>
+          <div class="learn-card">
+            <div class="learn-num">D</div>
+            <h4 class="learn-title">Gradient descent</h4>
+            <p class="learn-desc">Nudge each weight a tiny step in the direction that reduces loss. The step size is the <em>learning rate</em> <span class="math-inline">&eta;</span>.</p>
+            <div class="learn-formula">w &larr; w &minus; &eta; &middot; (&part;L / &part;w)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Math deep dive -->
+      <div class="block block-math">
+        <div class="math-deep-grid">
+          <div class="math-deep-left">
+            <p class="block-kicker">The math, clearly</p>
+            <h3 class="block-title">What's really happening.</h3>
+            <p class="block-p">Strip away the metaphors and a neural network is a differentiable function approximator. Here's the full picture in four equations.</p>
+          </div>
+          <div class="math-deep-right">
+            <div class="equation-stack">
+              <div class="equation-row">
+                <span class="eq-index">1</span>
+                <div class="eq-body">
+                  <p class="eq-name">Linear transform</p>
+                  <p class="eq-math">z<sup>(l)</sup> = W<sup>(l)</sup> a<sup>(l-1)</sup> + b<sup>(l)</sup></p>
+                  <p class="eq-desc">Multiply the previous layer's activations by a weight matrix, add bias. This is just matrix multiplication.</p>
+                </div>
+              </div>
+              <div class="equation-row">
+                <span class="eq-index">2</span>
+                <div class="eq-body">
+                  <p class="eq-name">Nonlinearity</p>
+                  <p class="eq-math">a<sup>(l)</sup> = f(z<sup>(l)</sup>)</p>
+                  <p class="eq-desc">Apply an activation function (ReLU, sigmoid, GELU). Without this, stacking layers would collapse into one linear function.</p>
+                </div>
+              </div>
+              <div class="equation-row">
+                <span class="eq-index">3</span>
+                <div class="eq-body">
+                  <p class="eq-name">Loss</p>
+                  <p class="eq-math">L(&theta;) = <span class="math-sigma">&Sigma;</span> loss(&#x0177;<sub>i</sub>, y<sub>i</sub>)</p>
+                  <p class="eq-desc">Aggregate the error across all training examples. &theta; represents every weight and bias in the network.</p>
+                </div>
+              </div>
+              <div class="equation-row">
+                <span class="eq-index">4</span>
+                <div class="eq-body">
+                  <p class="eq-name">Optimization</p>
+                  <p class="eq-math">&theta; &larr; &theta; &minus; &eta; &nabla;<sub>&theta;</sub> L(&theta;)</p>
+                  <p class="eq-desc">Move every parameter against the gradient. This is gradient descent &mdash; the engine of all deep learning.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Why it works / intuition -->
+      <div class="block block-closing">
+        <div class="insight-banner">
+          <div class="insight-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M12 3v18M3 12h18" stroke="#FFFFFF" stroke-width="1"/><circle cx="12" cy="12" r="8" stroke="#FFFFFF" stroke-width="1"/><circle cx="12" cy="12" r="2" fill="#FFFFFF"/></svg>
+          </div>
+          <div class="insight-text">
+            <p class="insight-title">Why nonlinearity matters</p>
+            <p class="insight-desc">Without an activation function, a 100-layer network is mathematically identical to a single-layer network &mdash; just one big matrix multiply. Nonlinearity (ReLU, GELU, sigmoid) lets each layer bend the space, so the network can carve out complex decision boundaries. That's the difference between a ruler and a sculptor.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+   <!-- 02: TOKENS -->
+  <section class="chapter" id="tokens">
+    <div class="container">
+      <div class="chapter-header">
+        <div class="chapter-label">
+          <span class="chapter-num">02 / 04</span>
+          <span class="chapter-line"></span>
+          <span class="chapter-tag">The Input Language</span>
+        </div>
+        <h2 class="chapter-title">Tokens.<br><span class="text-glow">Text as numbers.</span></h2>
+        <p class="chapter-lead">Neural networks only understand numbers. So before a model can read your words, it has to break them into pieces called <strong>tokens</strong> and assign each one an ID.</p>
+      </div>
+
+      <div class="block">
+        <div class="block-grid">
+          <div class="block-text">
+            <p class="block-kicker">Breaking it down</p>
+            <h3 class="block-title">Words aren't the unit.</h3>
+            <p class="block-p">A tokenizer splits text into chunks: sometimes whole words, sometimes subwords, sometimes single characters. "Understanding" might become <span class="token-inline">Under</span> <span class="token-inline">stand</span> <span class="token-inline">ing</span>.</p>
+            <p class="block-p">This solves a real problem. A word-level vocabulary can't handle new words. A character-level vocabulary is too long. Subword tokens (like BPE &mdash; Byte Pair Encoding) are the practical middle ground.</p>
+            <div class="fact-stack">
+              <div class="fact-row">
+                <span class="fact-k">Vocabulary</span>
+                <span class="fact-v">~32k &ndash; 200k tokens</span>
+              </div>
+              <div class="fact-row">
+                <span class="fact-k">Average</span>
+                <span class="fact-v">1 token &asymp; 0.75 words</span>
+              </div>
+              <div class="fact-row">
+                <span class="fact-k">Why it matters</span>
+                <span class="fact-v">Every prompt, cost, and context limit is measured in tokens</span>
+              </div>
+            </div>
+          </div>
+          <div class="block-visual">
+            <div class="viz-card">
+              <div class="viz-header">
+                <span class="viz-tag">Interactive</span>
+                <span class="viz-title">See the split</span>
+              </div>
+              <label class="viz-label" for="tokenInput">Type a sentence</label>
+              <textarea id="tokenInput" class="text-input" rows="3">Neural networks learn by adjusting weights.</textarea>
+              <div class="token-stream" id="tokenStream"></div>
+              <div class="token-stats">
+                <div class="tstat"><span class="tstat-n" id="tChars">0</span><span class="tstat-l">chars</span></div>
+                <div class="tstat"><span class="tstat-n" id="tTokens">0</span><span class="tstat-l">tokens</span></div>
+                <div class="tstat"><span class="tstat-n" id="tRatio">0</span><span class="tstat-l">chars/token</span></div>
+              </div>
+              <p class="viz-caption">Each colored chip is one token. The model sees the ID behind each chip, not the letters.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03: EMBEDDINGS -->
+  <section class="chapter chapter-dim" id="embeddings">
+    <div class="container">
+      <div class="chapter-header">
+        <div class="chapter-label">
+          <span class="chapter-num">03 / 04</span>
+          <span class="chapter-line"></span>
+          <span class="chapter-tag">Meaning as Geometry</span>
+        </div>
+        <h2 class="chapter-title">Embeddings.<br><span class="text-glow">Meaning has coordinates.</span></h2>
+        <p class="chapter-lead">A token ID is just a label. An <strong>embedding</strong> turns that label into a vector &mdash; a list of numbers that places the token in a high-dimensional meaning space. Words that are used in similar ways end up close together.</p>
+      </div>
+
+      <div class="block">
+        <div class="block-grid block-grid-flip">
+          <div class="block-visual">
+            <div class="viz-card">
+              <div class="viz-header">
+                <span class="viz-tag">Interactive</span>
+                <span class="viz-title">A meaning map (2D projection)</span>
+              </div>
+              <p class="viz-label">Click two words to measure their similarity</p>
+              <div class="embed-map">
+                <svg id="embedSvg" viewBox="0 0 460 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="2D embedding space showing clusters of related words">
+                  <defs>
+                    <pattern id="emGrid" width="46" height="46" patternUnits="userSpaceOnUse">
+                      <path d="M 46 0 L 0 0 0 46" fill="none" stroke="#1E1B18" stroke-width="0.8"/>
+                    </pattern>
+                    <filter id="ptGlow">
+                      <feGaussianBlur stdDeviation="2.5" result="blur"/>
+                      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                    </filter>
+                  </defs>
+                  <rect width="460" height="320" rx="6" fill="#000000"/>
+                  <rect width="460" height="320" rx="6" fill="url(#emGrid)"/>
+                  <g id="embedEdges" opacity="0.9"></g>
+                  <line id="embedLine" x1="0" y1="0" x2="0" y2="0" stroke="#FFFFFF" stroke-width="1.5" stroke-dasharray="5 4" opacity="0"/>
+                  <g id="embedPoints"></g>
+                </svg>
+              </div>
+              <div class="embed-readout">
+                <span class="embed-pair" id="embedPair">Select two words</span>
+                <span class="embed-sim" id="embedSim">cosine similarity: &mdash;</span>
+              </div>
+              <p class="viz-caption">Real embeddings have hundreds or thousands of dimensions. This is a 2D projection &mdash; the geometry is the point.</p>
+            </div>
+          </div>
+          <div class="block-text">
+            <p class="block-kicker">From ID to vector</p>
+            <h3 class="block-title">A lookup table that learned meaning.</h3>
+            <p class="block-p">An embedding is a matrix <span class="math-inline">E</span> of shape <span class="math-inline">(vocab_size &times; d_model)</span>. Looking up token 4821 means grabbing row 4821: a vector like <span class="math-inline">[0.12, -0.84, 0.33, ...]</span>.</p>
+            <p class="block-p">These vectors aren't hand-designed. They're <strong>learned during training</strong>. The network adjusts them so that tokens used in similar contexts get similar vectors.</p>
+            <div class="math-card">
+              <p class="math-label">Similarity (cosine)</p>
+              <div class="math-display math-display-sm">
+                <span class="math-big">sim(a, b) = <span class="frac"><span class="frac-top">a &middot; b</span><span class="frac-bot">||a|| ||b||</span></span></span>
+              </div>
+              <p class="eq-desc" style="margin-top:14px;">A value near 1 means the vectors point the same way (similar meaning). Near 0 means unrelated. Near -1 means opposite.</p>
+            </div>
+            <div class="insight-mini">
+              <p class="insight-mini-title">The classic result</p>
+              <p class="insight-mini-desc"><span class="math-inline">vector("king") &minus; vector("man") + vector("woman") &asymp; vector("queen")</span>. Meaning becomes arithmetic.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+   <!-- 04: TRANSFORMERS -->
+  <section class="chapter" id="transformers">
+    <div class="container">
+      <div class="chapter-header">
+        <div class="chapter-label">
+          <span class="chapter-num">04 / 04</span>
+          <span class="chapter-line"></span>
+          <span class="chapter-tag">The Architecture</span>
+        </div>
+        <h2 class="chapter-title">Transformers.<br><span class="text-glow">Attention is all you need.</span></h2>
+        <p class="chapter-lead">A transformer is a neural network built around one key idea: <strong>self-attention</strong>. Instead of processing words in order, it lets every token look at every other token and decide what's relevant. That's how modern AI understands context.</p>
+      </div>
+
+      <div class="block">
+        <div class="block-grid">
+          <div class="block-text">
+            <p class="block-kicker">The core mechanism</p>
+            <h3 class="block-title">Self-attention.</h3>
+            <p class="block-p">For each token, the transformer creates three vectors:</p>
+            <div class="qkv-list">
+              <div class="qkv-item"><span class="qkv-badge q">Q</span><div><p class="qkv-name">Query</p><p class="qkv-desc">"What am I looking for?"</p></div></div>
+              <div class="qkv-item"><span class="qkv-badge k">K</span><div><p class="qkv-name">Key</p><p class="qkv-desc">"What do I contain?"</p></div></div>
+              <div class="qkv-item"><span class="qkv-badge v">V</span><div><p class="qkv-name">Value</p><p class="qkv-desc">"What information do I carry?"</p></div></div>
+            </div>
+            <p class="block-p">The dot product of a Query with all Keys gives an <em>attention score</em> &mdash; how much each other token matters. Those scores weight the Values. The result is a context-aware representation of each token.</p>
+            <div class="math-card">
+              <p class="math-label">Scaled dot-product attention</p>
+              <div class="math-display math-display-sm">
+                <span class="math-big">Attention(Q, K, V) = softmax( <span class="frac"><span class="frac-top">QK<sup>T</sup></span><span class="frac-bot">&radic;d<sub>k</sub></span></span> ) V</span>
+              </div>
+              <p class="eq-desc" style="margin-top:14px;">Dividing by <span class="math-inline">&radic;d<sub>k</sub></span> keeps the values stable so softmax doesn't get too sharp. The softmax turns scores into weights that sum to 1.</p>
+            </div>
+          </div>
+          <div class="block-visual">
+            <div class="viz-card">
+              <div class="viz-header">
+                <span class="viz-tag">Interactive</span>
+                <span class="viz-title">Attention spotlight</span>
+              </div>
+              <p class="viz-label">Hover over a word to see where it attends</p>
+              <div class="attn-sentence-picker" id="attnPicker">
+                <button class="attn-pick active" data-sent="0">The robot picked up the ball because it was light</button>
+                <button class="attn-pick" data-sent="1">The bank approved the loan after it reviewed the account</button>
+              </div>
+              <div class="attn-words" id="attnWords"></div>
+              <div class="attn-legend">
+                <span class="attn-legend-label">Attention strength:</span>
+                <div class="attn-legend-bar"><span class="attn-legend-low">low</span><div class="attn-gradient"></div><span class="attn-legend-high">high</span></div>
+              </div>
+              <p class="attn-note" id="attnNote">Hover "it" to see which word it connects to.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Transformer blocks -->
+      <div class="block">
+        <div class="section-split-header">
+          <p class="block-kicker">The full picture</p>
+          <h3 class="block-title">Inside a transformer block.</h3>
+          <p class="block-p block-p-wide">Real models stack this block dozens of times. GPT-3 has 96 layers. Each one refines the representation a little more.</p>
+        </div>
+        <div class="transformer-flow">
+          <div class="tflow-step">
+            <div class="tflow-num">1</div>
+            <div class="tflow-body">
+              <p class="tflow-title">Token + position embeddings</p>
+              <p class="tflow-desc">Turn tokens into vectors, then add positional information so the model knows word order (attention alone has no sense of sequence).</p>
+            </div>
+          </div>
+          <div class="tflow-connector" aria-hidden="true"></div>
+          <div class="tflow-step">
+            <div class="tflow-num">2</div>
+            <div class="tflow-body">
+              <p class="tflow-title">Multi-head self-attention</p>
+              <p class="tflow-desc">Run attention multiple times in parallel ("heads"). Each head can learn a different relationship: syntax, coreference, meaning, position.</p>
+            </div>
+          </div>
+          <div class="tflow-connector" aria-hidden="true"></div>
+          <div class="tflow-step">
+            <div class="tflow-num">3</div>
+            <div class="tflow-body">
+              <p class="tflow-title">Add &amp; normalize</p>
+              <p class="tflow-desc">Residual connections carry the original signal forward (preventing it from vanishing). Layer normalization keeps values stable.</p>
+            </div>
+          </div>
+          <div class="tflow-connector" aria-hidden="true"></div>
+          <div class="tflow-step">
+            <div class="tflow-num">4</div>
+            <div class="tflow-body">
+              <p class="tflow-title">Feed-forward network</p>
+              <p class="tflow-desc">A small neural network (the thing from section 01) applied independently to each token. This is where a lot of "knowledge" gets stored.</p>
+            </div>
+          </div>
+          <div class="tflow-connector" aria-hidden="true"></div>
+          <div class="tflow-step">
+            <div class="tflow-num">5</div>
+            <div class="tflow-body">
+              <p class="tflow-title">Output probabilities</p>
+              <p class="tflow-desc">The final vector is projected to vocabulary size and softmaxed into probabilities. The model picks (samples) the next token. Then repeats.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="block block-closing">
+        <div class="insight-banner">
+          <div class="insight-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M4 12h4l2 7 4-14 2 7h4" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="insight-text">
+            <p class="insight-title">Why transformers changed everything</p>
+            <p class="insight-desc">Before transformers, models processed text sequentially (word by word), which was slow and forgot long-range context. Self-attention processes all tokens in parallel and connects any word to any other, no matter the distance. That single change made it possible to train on the scale of the internet &mdash; and scale is what unlocked modern AI.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+
+  <footer class="mini-footer">
+    <div class="container mini-footer-inner">
+      <span id="footerTime">--:--</span>
+      <span id="footerLocation">Location unavailable</span>
+    </div>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
+
+
+
+
