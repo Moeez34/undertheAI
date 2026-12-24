@@ -610,3 +610,8 @@ body { background: #000000; }
   .hero-overlay-minimal { padding-top: 84px; padding-bottom: 26px; }
   .hero-heading { font-size: clamp(30px, 8vw, 46px); }
 }
+
+/* Immersive input polish */
+.hero.is-inside { touch-action: none; user-select: none; -webkit-user-select: none; }
+.hero.is-inside .brain-canvas { touch-action: none; }
+.hero.is-dragging { touch-action: none; }
