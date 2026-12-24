@@ -1,5 +1,5 @@
 /* ============================================
-   NEURAL/SYSTEMS —” App
+   How AI works under the hood — App
    3D brain (Three.js) + interactive demos
    ============================================ */
 (() => {
@@ -331,6 +331,7 @@
 
     // --- Positioning: heading at top, brain centered below it ---
     let baseZ = 7.4;
+    let targetRY = 0, targetRX = 0;
     function layout() {
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
