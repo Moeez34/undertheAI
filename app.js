@@ -27,59 +27,42 @@
     const group = new THREE.Group();
     scene.add(group);
 
-    // --- ANATOMICAL BLUE BRAIN (folded cortex + luminous point field) ---
-    function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
-    function damp(rate, dt) { return 1 - Math.exp(-rate * dt); }
-    function smoothstep(a, b, x) {
-      const v = x === undefined ? a : (x - a) / (b - a);
-      const t = clamp(v, 0, 1);
-      return t * t * (3 - 2 * t);
-    }
-
-    function hash3(ix, iy, iz) {
-      const n = Math.sin(ix * 127.1 + iy * 311.7 + iz * 74.7) * 43758.5453123;
-      return n - Math.floor(n);
-    }
-    function noise3(x, y, z) {
-      const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
-      const fx = x - ix, fy = y - iy, fz = z - iz;
-      const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy), uz = fz * fz * (3 - 2 * fz);
-      const c000 = hash3(ix, iy, iz),     c100 = hash3(ix + 1, iy, iz);
-      const c010 = hash3(ix, iy + 1, iz), c110 = hash3(ix + 1, iy + 1, iz);
-      const c001 = hash3(ix, iy, iz + 1), c101 = hash3(ix + 1, iy, iz + 1);
-      const c011 = hash3(ix, iy + 1, iz + 1), c111 = hash3(ix + 1, iy + 1, iz + 1);
-      const x00 = c000 + (c100 - c000) * ux, x10 = c010 + (c110 - c010) * ux;
-      const x01 = c001 + (c101 - c001) * ux, x11 = c011 + (c111 - c011) * ux;
-      const y0 = x00 + (x10 - x00) * uy, y1 = x01 + (x11 - x01) * uy;
-      return y0 + (y1 - y0) * uz;
-    }
-    function fbm3(x, y, z) {
-      return noise3(x, y, z) * 0.55
-           + noise3(x * 2.03 + 7.1, y * 2.03 + 3.7, z * 2.03 + 5.3) * 0.29
-           + noise3(x * 4.11 + 13.4, y * 4.11 + 9.2, z * 4.11 + 2.8) * 0.16;
-    }
+    // --- ULTRON-STYLE BRAIN (structured + luminous) ---
+    const NODE_COUNT = 1100;
+    const positions = [];
+    const colors = [];
+    const colorA = new THREE.Color('#1a9fe0');
+    const colorB = new THREE.Color('#8ff6ff');
+    const colorC = new THREE.Color('#4fd2ff');
+    const colorHot = new THREE.Color('#d7fbff');
 
     function brainPoint(u, v) {
+      // More realistic brain proportions (stylized but anatomically readable)
       const cu = Math.cos(u), su = Math.sin(u);
       const cv = Math.cos(v), sv = Math.sin(v);
 
-      let x = 1.44 * cv * cu;
-      let y = 0.80 * cv * su;
-      let z = 0.84 * sv;
+      // Base cerebral shape
+      let x = 1.18 * cv * cu;      // front-back
+      let y = 0.86 * cv * su;      // hemispheres
+      let z = 0.82 * sv;           // top-bottom
 
+      // Frontal lobe: fuller and slightly wider
       const frontal = smoothstep(0.0, 1.0, x);
       y *= 1 + frontal * 0.10;
       z *= 1 + frontal * 0.05;
       x *= 1 + frontal * 0.03;
 
+      // Parietal dome (top middle)
       const parietal = Math.exp(-Math.pow((x - 0.05) / 0.45, 2)) * Math.max(0, z);
       z += parietal * 0.12;
 
+      // Occipital lobe (back)
       const occipital = smoothstep(0.1, 1.0, -x);
       y *= 1 - occipital * 0.10;
       z *= 1 - occipital * 0.04;
       x *= 1 - occipital * 0.03;
 
+      // Temporal lobes (side bulges, lower)
       const temporal = Math.exp(-Math.pow((x + 0.05) / 0.42, 2))
                      * Math.exp(-Math.pow((Math.abs(y) - 0.62) / 0.22, 2))
                      * Math.exp(-Math.pow((z + 0.18) / 0.30, 2));
@@ -87,6 +70,7 @@
       z -= temporal * 0.10;
       x += temporal * 0.02;
 
+      // Cerebellum bump (lower back)
       const cereb = Math.exp(-Math.pow((x + 0.72) / 0.28, 2))
                   * Math.exp(-Math.pow((Math.abs(y) - 0.35) / 0.35, 2))
                   * Math.exp(-Math.pow((z + 0.42) / 0.20, 2));
@@ -94,222 +78,214 @@
       y += Math.sign(y || 1) * cereb * 0.08;
       z -= cereb * 0.06;
 
+      // Brain stem narrowing
       const stem = Math.exp(-Math.pow((x + 0.55) / 0.35, 2)) * Math.exp(-Math.pow(y / 0.25, 2)) * Math.max(0, -z - 0.15);
       y *= 1 - stem * 0.35;
       x -= stem * 0.05;
       z -= stem * 0.08;
 
-      // Longitudinal fissure between hemispheres
+      // Longitudinal fissure (deep split between hemispheres)
       const fissure = Math.exp(-Math.pow(y / 0.14, 2)) * Math.max(0, z + 0.05) * (0.18 + 0.10 * Math.max(0, x));
       z -= fissure;
       y += Math.sign(y || 1) * fissure * 0.28;
+
+      // Slight flattening of underside
       if (z < -0.25) z *= 0.88;
+
+      // Subtle sulci texture
+      const micro = 1
+        + Math.sin(u * 12 + 0.4) * Math.cos(v * 10) * 0.010
+        + Math.sin(u * 22 - v * 8) * 0.006
+        + Math.cos(v * 18 + u * 4) * 0.005;
+      x *= micro; y *= micro; z *= micro;
 
       return new THREE.Vector3(x, y, z);
     }
 
-    // Cortical fold field: domain-warped winding sulci with bright rounded gyri
-    function sulcusAt(p) {
-      const x = p.x * 5.2 + 2.3, y = p.y * 5.2 + 5.1, z = p.z * 5.2 + 1.7;
-      const wx = (fbm3(x * 0.55, y * 0.55, z * 0.55) - 0.5) * 2.1;
-      const wy = (fbm3(x * 0.55 + 9.2, y * 0.55 + 3.4, z * 0.55 + 7.1) - 0.5) * 2.1;
-      const wz = (fbm3(x * 0.55 + 4.7, y * 0.55 + 8.8, z * 0.55 + 2.2) - 0.5) * 2.1;
-      const qx = x + wx, qy = y + wy, qz = z + wz;
-      const n1 = fbm3(qx, qy, qz);
-      const n2 = fbm3(qx * 1.85 + 6.3, qy * 1.85 + 1.9, qz * 1.85 + 4.4);
-      const r1 = Math.pow(Math.max(0, 1 - Math.abs(n1 - 0.5) * 5.8), 1.8);
-      const r2 = Math.pow(Math.max(0, 1 - Math.abs(n2 - 0.5) * 6.2), 2.0);
-      return clamp(r1 * 0.78 + r2 * 0.30, 0, 1);
-    }
-    function cortexPoint(p) {
-      const sulcus = sulcusAt(p);
-      const out = p.clone().multiplyScalar(1 - sulcus * 0.065);
-      return { p: out, crest: clamp(1 - sulcus, 0, 1) };
+    function smoothstep(edge0, edge1, x) {
+      const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+      return t * t * (3 - 2 * t);
     }
 
-    // --- Deformed cortical surface mesh ---
-    const cortexGeo = new THREE.IcosahedronGeometry(1, 5);
-    const cPos = cortexGeo.getAttribute('position');
-    const cFold = new Float32Array(cPos.count);
-    for (let i = 0; i < cPos.count; i++) {
-      const u = Math.atan2(cPos.getY(i), cPos.getX(i));
-      const lat = Math.asin(clamp(cPos.getZ(i), -1, 1));
-      const { p, crest } = cortexPoint(brainPoint(u, lat));
-      cPos.setXYZ(i, p.x, p.y, p.z);
-      cFold[i] = crest;
+    // Point cloud (neurons)
+    const pts = [];
+    let attempts = 0;
+    while (pts.length < NODE_COUNT && attempts < NODE_COUNT * 50) {
+      attempts++;
+      const u = Math.random() * Math.PI * 2;
+      const v = (Math.random() - 0.5) * Math.PI;
+      if (Math.random() > Math.cos(v)) continue;
+      const p = brainPoint(u, v);
+      const shell = 0.7 + Math.random() * 0.32;
+      p.multiplyScalar(shell);
+      let ok = true;
+      for (let j = pts.length - 1; j >= Math.max(0, pts.length - 100); j--) {
+        if (pts[j].distanceToSquared(p) < 0.009) { ok = false; break; }
+      }
+      if (ok) pts.push(p);
     }
-    cPos.needsUpdate = true;
-    cortexGeo.setAttribute('aFold', new THREE.BufferAttribute(cFold, 1));
-    cortexGeo.computeVertexNormals();
+    while (pts.length < NODE_COUNT) {
+      const u = Math.random() * Math.PI * 2;
+      const v = (Math.random() - 0.5) * Math.PI;
+      pts.push(brainPoint(u, v).multiplyScalar(0.75 + Math.random() * 0.25));
+    }
 
-    const cortexMat = new THREE.ShaderMaterial({
-      uniforms: { uTime: { value: 0 }, uOpacity: { value: 1 } },
-      vertexShader: `
-        attribute float aFold;
-        varying float vFold;
-        varying vec3 vNormal;
-        varying vec3 vView;
-        void main() {
-          vFold = aFold;
-          vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          vNormal = normalize(normalMatrix * normal);
-          vView = normalize(-mv.xyz);
-          gl_Position = projectionMatrix * mv;
-        }
-      `,
-      fragmentShader: `
-        uniform float uTime;
-        uniform float uOpacity;
-        varying float vFold;
-        varying vec3 vNormal;
-        varying vec3 vView;
-        void main() {
-          float ndv = max(dot(normalize(vNormal), normalize(vView)), 0.0);
-          float fres = pow(1.0 - ndv, 2.6);
-          float crest = smoothstep(0.08, 0.62, vFold);
-          vec3 grooveCol = vec3(0.010, 0.050, 0.11);
-          vec3 midCol    = vec3(0.040, 0.28, 0.46);
-          vec3 crestCol  = vec3(0.20, 0.63, 0.80);
-          vec3 rimCol    = vec3(0.42, 0.80, 0.92);
-          vec3 col = mix(grooveCol, midCol, crest);
-          col = mix(col, crestCol, pow(crest, 2.2) * 0.78);
-          col += rimCol * fres * (0.20 + crest * 0.32);
-          float pulse = 0.95 + 0.05 * sin(uTime * 1.5 + vFold * 7.0);
-          col *= pulse;
-          gl_FragColor = vec4(col, uOpacity);
-        }
-      `,
-      transparent: true,
-      depthWrite: true,
-      side: THREE.FrontSide
-    });
-    const cortexMesh = new THREE.Mesh(cortexGeo, cortexMat);
-    group.add(cortexMesh);
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      positions.push(p.x, p.y, p.z);
+      const t = Math.max(0, Math.min(1, (p.z + 0.9) / 1.8));
+      const c = colorA.clone().lerp(colorB, t * 0.75);
+      const face = Math.max(0, Math.min(1, (p.y + 1.2) / 2.4));
+      c.lerp(colorC, face * 0.25);
+      if (Math.random() > 0.92) c.lerp(colorHot, 0.6);
+      colors.push(c.r, c.g, c.b);
+    }
 
-    // --- Fine luminous point field on the cortical surface ---
-    const surfCount = 16000;
-    const surfPos = new Float32Array(surfCount * 3);
-    const surfCols = new Float32Array(surfCount * 3);
-    const deepBlue = new THREE.Color('#106497');
-    const brightCyan = new THREE.Color('#79c5e0');
-    const hotWhite = new THREE.Color('#d6f8ff');
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+
     function makeSprite() {
       const s = 64;
       const c = document.createElement('canvas');
       c.width = c.height = s;
-      const g = c.getContext('2d');
-      const grd = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
-      grd.addColorStop(0, 'rgba(255,255,255,1)');
-      grd.addColorStop(0.35, 'rgba(255,255,255,0.55)');
-      grd.addColorStop(1, 'rgba(255,255,255,0)');
-      g.fillStyle = grd;
-      g.fillRect(0, 0, s, s);
-      const tex = new THREE.CanvasTexture(c);
-      tex.needsUpdate = true;
-      return tex;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(s/2, s/2, 0, s/2, s/2, s/2);
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(0.15, 'rgba(180,245,255,0.95)');
+      g.addColorStop(0.45, 'rgba(50,170,255,0.35)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, s, s);
+      return new THREE.CanvasTexture(c);
     }
     const sprite = makeSprite();
-    for (let i = 0; i < surfCount; i++) {
-      const u = Math.random() * Math.PI * 2;
-      const v = (Math.random() - 0.5) * Math.PI;
-      if (Math.random() > Math.cos(v)) { i--; continue; }
-      const { p, crest } = cortexPoint(brainPoint(u, v));
-      p.multiplyScalar(1.006);
-      surfPos[i * 3] = p.x; surfPos[i * 3 + 1] = p.y; surfPos[i * 3 + 2] = p.z;
-      const col = deepBlue.clone().lerp(brightCyan, Math.pow(crest, 1.4) * 0.9 + Math.random() * 0.12);
-      if (Math.random() > 0.965) col.lerp(hotWhite, 0.75);
-      surfCols[i * 3] = col.r; surfCols[i * 3 + 1] = col.g; surfCols[i * 3 + 2] = col.b;
-    }
-    const surfGeo = new THREE.BufferGeometry();
-    surfGeo.setAttribute('position', new THREE.BufferAttribute(surfPos, 3));
-    surfGeo.setAttribute('color', new THREE.BufferAttribute(surfCols, 3));
-    const cortexPointsMat = new THREE.PointsMaterial({
-      size: 0.022,
+
+    const pointsMat = new THREE.PointsMaterial({
+      size: 0.05,
       map: sprite,
       vertexColors: true,
       transparent: true,
-      opacity: 0.48,
+      opacity: 0.98,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       sizeAttenuation: true
     });
-    const cortexPoints = new THREE.Points(surfGeo, cortexPointsMat);
-    group.add(cortexPoints);
+    const points = new THREE.Points(geo, pointsMat);
+    group.add(points);
 
-    // --- Faint structural wireframe ---
-    const wireGeo = new THREE.IcosahedronGeometry(1, 3);
-    const wPos = wireGeo.getAttribute('position');
-    for (let i = 0; i < wPos.count; i++) {
-      const u = Math.atan2(wPos.getY(i), wPos.getX(i));
-      const lat = Math.asin(clamp(wPos.getZ(i), -1, 1));
-      const { p } = cortexPoint(brainPoint(u, lat));
-      wPos.setXYZ(i, p.x * 1.008, p.y * 1.008, p.z * 1.008);
+    // --- Structural shell (wireframe cage) ---
+    function deformGeometry(geometry, scale) {
+      const pos = geometry.attributes.position;
+      const v = new THREE.Vector3();
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).normalize();
+        // convert normalized sphere direction to uv-ish angles
+        const u = Math.atan2(v.y, v.x);
+        const lat = Math.asin(Math.max(-1, Math.min(1, v.z)));
+        const p = brainPoint(u, lat).multiplyScalar(scale);
+        pos.setXYZ(i, p.x, p.y, p.z);
+      }
+      pos.needsUpdate = true;
+      geometry.computeVertexNormals();
     }
-    wPos.needsUpdate = true;
-    const cortexWireMat = new THREE.LineBasicMaterial({
-      color: 0x5fd4ff,
+
+    const shellGeo = new THREE.IcosahedronGeometry(1, 3);
+    deformGeometry(shellGeo, 1.02);
+    const shellWire = new THREE.WireframeGeometry(shellGeo);
+    const shellMat = new THREE.LineBasicMaterial({
+      color: 0x3ec9ff,
       transparent: true,
-      opacity: 0.075,
+      opacity: 0.09,
       blending: THREE.AdditiveBlending,
       depthWrite: false
     });
-    const cortexWire = new THREE.LineSegments(new THREE.WireframeGeometry(wireGeo), cortexWireMat);
-    group.add(cortexWire);
+    const shell = new THREE.LineSegments(shellWire, shellMat);
+    group.add(shell);
 
-    // --- Soft blue halo around the silhouette ---
-    const haloGeo = new THREE.SphereGeometry(1.26, 40, 32);
-    const haloMat = new THREE.ShaderMaterial({
-      uniforms: { uOpacity: { value: 1 } },
-      vertexShader: `
-        varying vec3 vNormal;
-        varying vec3 vView;
-        void main() {
-          vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          vNormal = normalize(normalMatrix * normal);
-          vView = normalize(-mv.xyz);
-          gl_Position = projectionMatrix * mv;
-        }
-      `,
-      fragmentShader: `
-        uniform float uOpacity;
-        varying vec3 vNormal;
-        varying vec3 vView;
-        void main() {
-          float f = pow(1.0 - max(dot(normalize(vNormal), normalize(vView)), 0.0), 3.4);
-          gl_FragColor = vec4(vec3(0.08, 0.45, 0.72), f * 0.32 * uOpacity);
-        }
-      `,
+    const shellGeo2 = new THREE.IcosahedronGeometry(1, 2);
+    deformGeometry(shellGeo2, 0.88);
+    const shellWire2 = new THREE.WireframeGeometry(shellGeo2);
+    const shellMat2 = new THREE.LineBasicMaterial({
+      color: 0x7defff,
       transparent: true,
+      opacity: 0.05,
       blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: THREE.BackSide
+      depthWrite: false
     });
-    const halo = new THREE.Mesh(haloGeo, haloMat);
-    group.add(halo);
+    const shell2 = new THREE.LineSegments(shellWire2, shellMat2);
+    group.add(shell2);
 
-    // --- Outer ambient particles ---
-    const auraCount = 260;
+    // --- Synapse connections ---
+    const linePositions = [];
+    const lineColors = [];
+    const maxDist = 0.38;
+    const maxConnectionsPerNode = 5;
+    const connectionCount = new Array(pts.length).fill(0);
+    for (let i = 0; i < pts.length; i++) {
+      if (connectionCount[i] >= maxConnectionsPerNode) continue;
+      for (let j = i + 1; j < pts.length; j++) {
+        if (connectionCount[j] >= maxConnectionsPerNode) continue;
+        const d = pts[i].distanceTo(pts[j]);
+        if (d < maxDist) {
+          linePositions.push(pts[i].x, pts[i].y, pts[i].z, pts[j].x, pts[j].y, pts[j].z);
+          const alpha = 1 - (d / maxDist);
+          const ca = colorA.clone().lerp(colorB, alpha * 0.6);
+          lineColors.push(ca.r*alpha, ca.g*alpha, ca.b*alpha);
+          lineColors.push(ca.r*alpha, ca.g*alpha, ca.b*alpha);
+          connectionCount[i]++; connectionCount[j]++;
+          if (connectionCount[i] >= maxConnectionsPerNode) break;
+        }
+      }
+    }
+    const lineGeo = new THREE.BufferGeometry();
+    lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(linePositions, 3));
+    lineGeo.setAttribute('color', new THREE.Float32BufferAttribute(lineColors, 3));
+    const lineMat = new THREE.LineBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.42,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const lines = new THREE.LineSegments(lineGeo, lineMat);
+    group.add(lines);
+
+    // --- Core glow ---
+    const coreGeo = new THREE.SphereGeometry(0.6, 32, 32);
+    const coreMat = new THREE.MeshBasicMaterial({
+      color: 0x1a8fd8,
+      transparent: true,
+      opacity: 0.07,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const core = new THREE.Mesh(coreGeo, coreMat);
+    group.add(core);
+
+    // --- Outer aura ---
+    const auraCount = 220;
     const auraPos = [];
     for (let i = 0; i < auraCount; i++) {
       const u = Math.random() * Math.PI * 2;
       const v = (Math.random() - 0.5) * Math.PI;
-      auraPos.push(...brainPoint(u, v).multiplyScalar(1.10 + Math.random() * 0.28).toArray());
+      auraPos.push(...brainPoint(u, v).multiplyScalar(1.15 + Math.random() * 0.25).toArray());
     }
     const auraGeo = new THREE.BufferGeometry();
     auraGeo.setAttribute('position', new THREE.Float32BufferAttribute(auraPos, 3));
     const auraMat = new THREE.PointsMaterial({
-      size: 0.026,
+      size: 0.028,
       map: sprite,
       color: 0x67dcff,
       transparent: true,
-      opacity: 0.48,
+      opacity: 0.45,
       blending: THREE.AdditiveBlending,
       depthWrite: false
     });
     const aura = new THREE.Points(auraGeo, auraMat);
     group.add(aura);
 
-    // --- Quiet scanning rings (Ultron feel) ---
+    // --- Scanning/energy rings (Ultron feel) ---
     const ringGroup = new THREE.Group();
     group.add(ringGroup);
     function makeRing(radius, rotX, rotY, opacity) {
@@ -325,36 +301,26 @@
       line.rotation.x = rotX; line.rotation.y = rotY;
       return line;
     }
-    const ring1 = makeRing(1.55, Math.PI / 2, 0, 0.08);
-    const ring2 = makeRing(1.7, Math.PI / 2.4, 0.5, 0.045);
-    const ring3 = makeRing(1.45, Math.PI / 1.8, -0.4, 0.04);
+    const ring1 = makeRing(1.55, Math.PI / 2, 0, 0.12);
+    const ring2 = makeRing(1.7, Math.PI / 2.4, 0.5, 0.07);
+    const ring3 = makeRing(1.45, Math.PI / 1.8, -0.4, 0.06);
     ringGroup.add(ring1, ring2, ring3);
 
-    // --- Firing signals travelling over the cortex ---
-    const rings = 40, perRing = 30;
-    const pts = [];
-    for (let r = 0; r < rings; r++) {
-      const v = ((r + 0.5) / rings - 0.5) * Math.PI;
-      for (let k = 0; k < perRing; k++) {
-        const u = (k / perRing) * Math.PI * 2 + r * 0.21;
-        pts.push(cortexPoint(brainPoint(u, v)).p.multiplyScalar(1.012));
-      }
-    }
-    const signalCount = 140;
+    // --- Floating signals ---
+    const signalCount = 90;
     const signalPos = new Float32Array(signalCount * 3);
     const signalBase = [];
     for (let i = 0; i < signalCount; i++) {
       const idx = Math.floor(Math.random() * pts.length);
-      signalBase.push({ idx, phase: Math.random() * Math.PI * 2, speed: 0.5 + Math.random() * 1.1 });
-      const p = pts[idx];
-      signalPos[i * 3] = p.x; signalPos[i * 3 + 1] = p.y; signalPos[i * 3 + 2] = p.z;
+      signalBase.push({ idx, phase: Math.random() * Math.PI * 2, speed: 0.4 + Math.random() * 0.9 });
+      signalPos[i*3] = pts[idx].x; signalPos[i*3+1] = pts[idx].y; signalPos[i*3+2] = pts[idx].z;
     }
     const signalGeo = new THREE.BufferGeometry();
     signalGeo.setAttribute('position', new THREE.BufferAttribute(signalPos, 3));
     const signalMat = new THREE.PointsMaterial({
-      size: 0.075,
+      size: 0.1,
       map: sprite,
-      color: 0xe0fcff,
+      color: 0xd8fbff,
       transparent: true,
       opacity: 0.95,
       blending: THREE.AdditiveBlending,
@@ -375,21 +341,26 @@
       camera.updateProjectionMatrix();
 
       if (w > 980) {
-        group.position.y = -0.26;
-        group.scale.setScalar(2.25);
-        baseZ = 7.2;
-      } else if (w > 700) {
-        group.position.y = -0.22;
-        group.scale.setScalar(1.95);
+        group.position.y = -0.38;
+        group.scale.setScalar(1.22);
         baseZ = 7.4;
+      } else if (w > 700) {
+        group.position.y = -0.28;
+        group.scale.setScalar(1.06);
+        baseZ = 7.6;
       } else {
-        group.position.y = -0.14;
-        group.scale.setScalar(1.58);
-        baseZ = 7.8;
+        group.position.y = -0.2;
+        group.scale.setScalar(0.88);
+        baseZ = 8.4;
       }
     }
     layout();
     window.addEventListener('resize', layout);
+
+    // Frame-rate independent exponential smoothing
+    function damp(rate, dt) { return 1 - Math.exp(-rate * dt); }
+    function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+    function smoothstep(v) { const t = clamp(v, 0, 1); return t * t * (3 - 2 * t); }
 
     // --- Subtle outside parallax ---
     let mouseX = 0, mouseY = 0;
@@ -407,8 +378,8 @@
     const innerPts = [];
     const innerPos = [];
     const innerCols = [];
-    const innerBlue = new THREE.Color('#1a9fe0');
-    const innerCyan = new THREE.Color('#9beeff');
+    const deepBlue = new THREE.Color('#1a9fe0');
+    const brightCyan = new THREE.Color('#9beeff');
     for (let i = 0; i < innerCount; i++) {
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.acos(2 * Math.random() - 1);
@@ -420,7 +391,7 @@
       );
       innerPts.push(p);
       innerPos.push(p.x, p.y, p.z);
-      const c = innerBlue.clone().lerp(innerCyan, Math.random() * 0.8 + 0.15);
+      const c = deepBlue.clone().lerp(brightCyan, Math.random() * 0.8 + 0.15);
       innerCols.push(c.r, c.g, c.b);
     }
     const innerGeo = new THREE.BufferGeometry();
@@ -709,30 +680,29 @@
           group.rotation.y += (targetRY - group.rotation.y) * damp(2.2, dt);
           group.rotation.x += (targetRX - group.rotation.x) * damp(2.2, dt);
 
-          const pulse = 1 + Math.sin(t * 1.6) * 0.012;
-          cortexMesh.scale.setScalar(pulse);
-          cortexPoints.scale.setScalar(pulse);
-          cortexWire.scale.setScalar(pulse);
-          halo.scale.setScalar(pulse);
-          cortexMat.uniforms.uTime.value = t;
-          cortexMat.uniforms.uOpacity.value = outsideFade;
-          cortexPointsMat.opacity = (0.44 + Math.sin(t * 1.3) * 0.05) * outsideFade;
-          cortexWireMat.opacity = 0.075 * outsideFade;
-          haloMat.uniforms.uOpacity.value = outsideFade;
-          auraMat.opacity = (0.42 + Math.sin(t * 1.2) * 0.08) * outsideFade;
+          const pulse = 1 + Math.sin(t * 1.6) * 0.015;
+          points.scale.setScalar(pulse);
+          lines.scale.setScalar(pulse);
+          shell.scale.setScalar(pulse);
+          shell2.scale.setScalar(pulse * 0.998);
+          pointsMat.opacity = 0.98 * outsideFade;
+          lineMat.opacity = 0.42 * outsideFade;
+          shellMat.opacity = 0.09 * outsideFade;
+          shellMat2.opacity = 0.05 * outsideFade;
+          auraMat.opacity = (0.32 + Math.sin(t * 1.2) * 0.1) * outsideFade;
           signalMat.opacity = 0.95 * outsideFade;
+          core.material.opacity = (0.05 + (Math.sin(t * 1.6) * 0.5 + 0.5) * 0.05) * outsideFade;
           aura.rotation.y = -t * 0.06;
           ringGroup.rotation.z = t * 0.08;
           ringGroup.rotation.x = Math.sin(t * 0.2) * 0.1;
-          ring1.material.opacity = (0.06 + (Math.sin(t * 1.4) * 0.5 + 0.5) * 0.05) * outsideFade;
+          ring1.material.opacity = (0.08 + (Math.sin(t * 1.4) * 0.5 + 0.5) * 0.08) * outsideFade;
 
           const posAttr = signalGeo.getAttribute('position');
           for (let i = 0; i < signalCount; i++) {
             const b = signalBase[i];
-            const path = t * b.speed + b.phase;
-            const hop = Math.floor(path) % pts.length;
-            const next = (hop + 1) % pts.length;
-            const mix = path % 1;
+            const hop = Math.floor(t * b.speed + b.phase) % pts.length;
+            const next = (hop + 17) % pts.length;
+            const mix = (t * b.speed + b.phase) % 1;
             const p1 = pts[hop] || pts[0];
             const p2 = pts[next] || pts[0];
             if (!p1 || !p2) continue;
