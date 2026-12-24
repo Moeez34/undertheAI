@@ -1,5 +1,5 @@
-﻿/* ============================================
-   NEURAL/SYSTEMS â€” App
+/* ============================================
+   NEURAL/SYSTEMS —” App
    3D brain (Three.js) + interactive demos
    ============================================ */
 (() => {
@@ -329,7 +329,8 @@
     const signals = new THREE.Points(signalGeo, signalMat);
     group.add(signals);
 
-    // --- Positioning: centered, big hero brain ---
+    // --- Positioning: heading at top, brain centered below it ---
+    let baseZ = 7.4;
     function layout() {
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
@@ -338,78 +339,73 @@
       camera.updateProjectionMatrix();
 
       if (w > 980) {
-        group.position.x = 0;
-        group.position.y = 0.28;
-        group.scale.setScalar(1.38);
-        camera.position.z = 7.0;
+        group.position.y = -0.38;
+        group.scale.setScalar(1.22);
+        baseZ = 7.4;
       } else if (w > 700) {
-        group.position.x = 0;
-        group.position.y = 0.25;
-        group.scale.setScalar(1.15);
-        camera.position.z = 7.3;
+        group.position.y = -0.28;
+        group.scale.setScalar(1.06);
+        baseZ = 7.6;
       } else {
-        group.position.x = 0;
-        group.position.y = 0.32;
-        group.scale.setScalar(0.95);
-        camera.position.z = 8.2;
+        group.position.y = -0.2;
+        group.scale.setScalar(0.88);
+        baseZ = 8.4;
       }
     }
     layout();
     window.addEventListener('resize', layout);
 
-    // --- Mouse parallax ---
-    let targetRX = 0, targetRY = 0, mouseX = 0, mouseY = 0;
+    // --- Subtle outside parallax ---
+    let mouseX = 0, mouseY = 0;
     window.addEventListener('pointermove', (e) => {
-      const nx = (e.clientX / window.innerWidth) * 2 - 1;
-      const ny = (e.clientY / window.innerHeight) * 2 - 1;
-      mouseX = nx;
-      mouseY = ny;
+      mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+      mouseY = (e.clientY / window.innerHeight) * 2 - 1;
     });
 
-    // --- Inner brain (zoomed view) ---
+    // --- Inner neural volume (first-person travel space) ---
     const innerGroup = new THREE.Group();
     innerGroup.visible = false;
-    group.add(innerGroup);
+    scene.add(innerGroup);
 
-    const innerCount = 520;
+    const innerCount = 880;
     const innerPts = [];
     const innerPos = [];
     for (let i = 0; i < innerCount; i++) {
-      const u = Math.random() * Math.PI * 2;
-      const v = (Math.random() - 0.5) * Math.PI;
-      const r = 0.2 + Math.random() * 1.35;
-      const p = brainPoint(u, v).multiplyScalar(r);
-      // spread some points around camera space for immersion
-      p.x += (Math.random() - 0.5) * 0.25;
-      p.y += (Math.random() - 0.5) * 0.25;
-      p.z += (Math.random() - 0.5) * 0.25;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      const rad = 0.18 + Math.cbrt(Math.random()) * 2.15;
+      const p = new THREE.Vector3(
+        Math.sin(phi) * Math.cos(theta) * rad * 1.3,
+        Math.sin(phi) * Math.sin(theta) * rad * 1.0,
+        Math.cos(phi) * rad * 3.0 - 1.3
+      );
       innerPts.push(p);
       innerPos.push(p.x, p.y, p.z);
     }
     const innerGeo = new THREE.BufferGeometry();
     innerGeo.setAttribute('position', new THREE.Float32BufferAttribute(innerPos, 3));
     const innerMat = new THREE.PointsMaterial({
-      size: 0.055,
+      size: 0.065,
       map: sprite,
       color: 0x9feeff,
       transparent: true,
-      opacity: 0.95,
+      opacity: 0,
       blending: THREE.AdditiveBlending,
-      depthWrite: false
+      depthWrite: false,
+      sizeAttenuation: true
     });
-    const innerPoints = new THREE.Points(innerGeo, innerMat);
-    innerGroup.add(innerPoints);
+    innerGroup.add(new THREE.Points(innerGeo, innerMat));
 
-    // inner connections
+    // synapse connections
     const innerLinePos = [];
     const innerPairs = [];
     for (let i = 0; i < innerPts.length; i++) {
       let links = 0;
       for (let j = i + 1; j < innerPts.length && links < 4; j++) {
         const d = innerPts[i].distanceTo(innerPts[j]);
-        if (d < 0.42) {
+        if (d < 0.62) {
           innerLinePos.push(innerPts[i].x, innerPts[i].y, innerPts[i].z, innerPts[j].x, innerPts[j].y, innerPts[j].z);
-          innerPairs.push({ a: innerPts[i], b: innerPts[j], d });
+          innerPairs.push({ a: innerPts[i], b: innerPts[j] });
           links++;
         }
       }
@@ -419,93 +415,152 @@
     const innerLineMat = new THREE.LineBasicMaterial({
       color: 0x4fc8ff,
       transparent: true,
-      opacity: 0.18,
+      opacity: 0,
       blending: THREE.AdditiveBlending,
       depthWrite: false
     });
-    const innerLines = new THREE.LineSegments(innerLineGeo, innerLineMat);
-    innerGroup.add(innerLines);
+    innerGroup.add(new THREE.LineSegments(innerLineGeo, innerLineMat));
 
-    // firing particles inside
-    const fireCount = 220;
+    // firing signals along synapses
+    const fireCount = 260;
     const firePos = new Float32Array(fireCount * 3);
     const fireState = [];
     function resetFire(i) {
-      const pair = innerPairs[Math.floor(Math.random() * innerPairs.length)] || {a: innerPts[0], b: innerPts[1] || innerPts[0]};
-      fireState[i] = { pair, t: Math.random(), speed: 0.004 + Math.random() * 0.018, hue: Math.random() > 0.7 ? 1 : 0 };
+      const pair = innerPairs[Math.floor(Math.random() * innerPairs.length)] || { a: innerPts[0], b: innerPts[1] || innerPts[0] };
+      fireState[i] = { pair, t: Math.random(), speed: 0.005 + Math.random() * 0.02 };
       const p = pair.a.clone().lerp(pair.b, fireState[i].t);
-      firePos[i*3]=p.x; firePos[i*3+1]=p.y; firePos[i*3+2]=p.z;
+      firePos[i*3] = p.x; firePos[i*3+1] = p.y; firePos[i*3+2] = p.z;
     }
     for (let i = 0; i < fireCount; i++) resetFire(i);
     const fireGeo = new THREE.BufferGeometry();
     fireGeo.setAttribute('position', new THREE.BufferAttribute(firePos, 3));
     const fireMat = new THREE.PointsMaterial({
-      size: 0.11,
+      size: 0.12,
       map: sprite,
       color: 0xdfffff,
       transparent: true,
-      opacity: 0.0,
+      opacity: 0,
       blending: THREE.AdditiveBlending,
-      depthWrite: false
+      depthWrite: false,
+      sizeAttenuation: true
     });
-    const firePoints = new THREE.Points(fireGeo, fireMat);
-    innerGroup.add(firePoints);
+    innerGroup.add(new THREE.Points(fireGeo, fireMat));
 
-    // secondary ambient sparks
-    const sparkCount = 180;
+    // ambient sparks
+    const sparkCount = 200;
     const sparkPos = new Float32Array(sparkCount * 3);
     const sparkState = [];
     function resetSpark(i) {
       const p = innerPts[Math.floor(Math.random() * innerPts.length)].clone();
-      p.x += (Math.random()-0.5)*0.08; p.y += (Math.random()-0.5)*0.08; p.z += (Math.random()-0.5)*0.08;
-      sparkState[i] = { p, life: Math.random(), speed: 0.003 + Math.random()*0.01 };
-      sparkPos[i*3]=p.x; sparkPos[i*3+1]=p.y; sparkPos[i*3+2]=p.z;
+      sparkState[i] = { p, life: Math.random(), speed: 0.003 + Math.random() * 0.01 };
+      sparkPos[i*3] = p.x; sparkPos[i*3+1] = p.y; sparkPos[i*3+2] = p.z;
     }
-    for (let i=0;i<sparkCount;i++) resetSpark(i);
+    for (let i = 0; i < sparkCount; i++) resetSpark(i);
     const sparkGeo = new THREE.BufferGeometry();
     sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
     const sparkMat = new THREE.PointsMaterial({
-      size: 0.07, map: sprite, color: 0x7fe9ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false
+      size: 0.08, map: sprite, color: 0x7fe9ff, transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true
     });
-    const sparkPoints = new THREE.Points(sparkGeo, sparkMat);
-    innerGroup.add(sparkPoints);
+    innerGroup.add(new THREE.Points(sparkGeo, sparkMat));
 
+    // --- Zoom + free first-person controls ---
     let zoomed = false;
-    let zoomT = 0; // 0 outside, 1 inside
-
-    // hint
-    const immersive = document.createElement('div');
-    immersive.className = 'brain-immersive';
-    document.querySelector('.hero').appendChild(immersive);
+    let zoomT = 0;
+    let lookYaw = 0, lookPitch = 0, targetYaw = 0, targetPitch = 0;
+    let dragging = false, strafeDrag = false;
+    let lastX = 0, lastY = 0, downX = 0, downY = 0;
+    const keys = new Set();
+    let wheelTravel = 0;
+    const outsidePos = new THREE.Vector3(0, 0.1, baseZ);
+    const insidePos = new THREE.Vector3(0, 0, 1.4);
+    const targetInsidePos = insidePos.clone();
+    camera.rotation.order = 'YXZ';
 
     const heroEl = document.getElementById('hero');
-    heroEl.style.cursor = 'pointer';
-    const heroOverlay = heroEl.querySelector('.hero-overlay');
-    if (heroOverlay) heroOverlay.style.transition = 'opacity 0.4s ease';
-    heroEl.addEventListener('click', (e) => {
+    const heroOverlay = heroEl ? heroEl.querySelector('.hero-overlay') : null;
+    if (heroOverlay) heroOverlay.style.transition = 'opacity 0.45s ease';
+
+    const immersive = document.createElement('div');
+    immersive.className = 'brain-immersive';
+    heroEl.appendChild(immersive);
+
+    function enterBrain() {
+      zoomed = true;
+      targetYaw = 0; targetPitch = 0;
+      targetInsidePos.set(0, 0, 1.4);
+      heroEl.classList.add('is-inside');
+      immersive.classList.add('active');
+      if (heroOverlay) heroOverlay.style.opacity = '0';
+    }
+    function exitBrain() {
+      zoomed = false;
+      dragging = false;
+      heroEl.classList.remove('is-inside', 'is-dragging');
+      immersive.classList.remove('active');
+      if (heroOverlay) heroOverlay.style.opacity = '1';
+    }
+
+    // drag to look around freely; wheel / WASD / arrows to travel
+    heroEl.addEventListener('pointerdown', (e) => {
       if (e.target.closest('a, button, input, textarea, select')) return;
-      zoomed = !zoomed;
-      immersive.classList.toggle('active', zoomed);
-      if (heroOverlay) heroOverlay.style.opacity = zoomed ? '0' : '1';
+      dragging = true;
+      lastX = downX = e.clientX;
+      lastY = downY = e.clientY;
+      strafeDrag = e.button === 2 || e.shiftKey;
+      heroEl.classList.add('is-dragging');
+      try { heroEl.setPointerCapture(e.pointerId); } catch (_) {}
     });
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && zoomed) {
-        zoomed = false;
-        immersive.classList.remove('active');
-        if (heroOverlay) heroOverlay.style.opacity = '1';
+    heroEl.addEventListener('pointermove', (e) => {
+      if (!dragging || !zoomed) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      if (strafeDrag) {
+        const right = new THREE.Vector3(Math.cos(lookYaw), 0, -Math.sin(lookYaw));
+        targetInsidePos.addScaledVector(right, -dx * 0.006);
+        targetInsidePos.y += dy * 0.006;
+      } else {
+        targetYaw -= dx * 0.0045;
+        targetPitch = Math.max(-1.3, Math.min(1.3, targetPitch - dy * 0.0045));
       }
     });
+    heroEl.addEventListener('pointerup', (e) => {
+      if (!dragging) return;
+      dragging = false;
+      heroEl.classList.remove('is-dragging');
+      try { heroEl.releasePointerCapture(e.pointerId); } catch (_) {}
+      const click = Math.hypot(e.clientX - downX, e.clientY - downY) < 6;
+      if (click) {
+        if (zoomed) exitBrain(); else enterBrain();
+      }
+    });
+    heroEl.addEventListener('pointercancel', () => {
+      dragging = false;
+      heroEl.classList.remove('is-dragging');
+    });
+    heroEl.addEventListener('contextmenu', (e) => { if (zoomed) e.preventDefault(); });
+    heroEl.addEventListener('wheel', (e) => {
+      if (!zoomed) return;
+      e.preventDefault();
+      wheelTravel -= e.deltaY * 0.0028;
+    }, { passive: false });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && zoomed) { exitBrain(); return; }
+      if (zoomed && ['w','a','s','d','q','e','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(e.key.toLowerCase())) {
+        keys.add(e.key.toLowerCase());
+        if (e.key.startsWith('Arrow')) e.preventDefault();
+      }
+    });
+    window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+    window.addEventListener('blur', () => keys.clear());
 
     // --- Animate ---
     let t0 = performance.now();
     let running = true;
-
-    // pause when hero not visible
     const hero = document.getElementById('hero');
     if ('IntersectionObserver' in window && hero) {
-      const io = new IntersectionObserver((entries) => {
-        running = entries[0].isIntersecting;
-      }, { threshold: 0.05 });
+      const io = new IntersectionObserver((entries) => { running = entries[0].isIntersecting; }, { threshold: 0.05 });
       io.observe(hero);
     }
 
@@ -515,48 +570,72 @@
       const t = (now - t0) * 0.001;
 
       if (!prefersReduced) {
-        // zoom transition
-        const targetZ = zoomed ? 1 : 0;
-        zoomT += (targetZ - zoomT) * 0.04;
+        zoomT += ((zoomed ? 1 : 0) - zoomT) * 0.06;
         innerGroup.visible = zoomT > 0.02;
-        fireMat.opacity = zoomT * 0.95;
-        innerMat.opacity = zoomT * 0.9;
-        innerLineMat.opacity = 0.04 + zoomT * 0.28;
-        sparkMat.opacity = zoomT * 0.75;
+        const fade = zoomT;
+        innerMat.opacity = fade * 0.92;
+        innerLineMat.opacity = fade * 0.3;
+        fireMat.opacity = fade * 0.95;
+        sparkMat.opacity = fade * 0.72;
 
-        // camera / fov
-        const baseZ = (window.innerWidth > 980) ? 6.8 : (window.innerWidth > 700 ? 7.1 : 8.0);
-        camera.position.z = baseZ - zoomT * (baseZ - 1.35);
-        camera.fov = 45 + zoomT * 32;
+        // camera: smooth first-person look + travel
+        lookYaw += (targetYaw - lookYaw) * 0.16;
+        lookPitch += (targetPitch - lookPitch) * 0.16;
+        if (zoomed) {
+          const forward = new THREE.Vector3(-Math.sin(lookYaw) * Math.cos(lookPitch), Math.sin(lookPitch), -Math.cos(lookYaw) * Math.cos(lookPitch));
+          const right = new THREE.Vector3(Math.cos(lookYaw), 0, -Math.sin(lookYaw));
+          const move = new THREE.Vector3();
+          if (keys.has('w') || keys.has('arrowup')) move.add(forward);
+          if (keys.has('s') || keys.has('arrowdown')) move.sub(forward);
+          if (keys.has('d') || keys.has('arrowright')) move.add(right);
+          if (keys.has('a') || keys.has('arrowleft')) move.sub(right);
+          if (keys.has('e')) move.y += 1;
+          if (keys.has('q')) move.y -= 1;
+          if (move.lengthSq() > 0) {
+            move.normalize().multiplyScalar(0.045);
+            targetInsidePos.add(move);
+          }
+          if (wheelTravel !== 0) {
+            targetInsidePos.addScaledVector(forward, wheelTravel);
+            wheelTravel *= 0.7;
+            if (Math.abs(wheelTravel) < 0.0005) wheelTravel = 0;
+          }
+          targetInsidePos.x = Math.max(-2.2, Math.min(2.2, targetInsidePos.x));
+          targetInsidePos.y = Math.max(-1.7, Math.min(1.7, targetInsidePos.y));
+          targetInsidePos.z = Math.max(-5.2, Math.min(2.0, targetInsidePos.z));
+          insidePos.lerp(targetInsidePos, 0.14);
+        }
+        outsidePos.set(0, 0.1, baseZ);
+        camera.position.lerpVectors(outsidePos, insidePos, zoomT);
+        camera.rotation.set(lookPitch * zoomT, lookYaw * zoomT, 0, 'YXZ');
+        camera.fov = 45 + zoomT * 29;
         camera.updateProjectionMatrix();
 
-        // slow rotation
-        const speed = zoomed ? 0.08 : 0.18;
-        targetRY = t * speed + mouseX * (zoomed ? 0.5 : 0.25);
-        targetRX = Math.sin(t * 0.25) * 0.08 + mouseY * (zoomed ? 0.25 : 0.12);
-        group.rotation.y += (targetRY - group.rotation.y) * 0.02;
-        group.rotation.x += (targetRX - group.rotation.x) * 0.02;
+        // outside brain: gentle rotation & pulse, fades away when inside
+        const outsideFade = 1 - zoomT * 0.92;
+        const spin = 1 - zoomT;
+        targetRY = t * 0.18 * spin + mouseX * 0.25 * spin;
+        targetRX = Math.sin(t * 0.25) * 0.08 * spin + mouseY * 0.12 * spin;
+        group.rotation.y += (targetRY - group.rotation.y) * 0.03;
+        group.rotation.x += (targetRX - group.rotation.x) * 0.03;
 
-        // pulse
         const pulse = 1 + Math.sin(t * 1.6) * 0.015;
         points.scale.setScalar(pulse);
         lines.scale.setScalar(pulse);
         shell.scale.setScalar(pulse);
         shell2.scale.setScalar(pulse * 0.998);
-        const outsideFade = 1 - zoomT * 0.75;
         pointsMat.opacity = 0.98 * outsideFade;
         lineMat.opacity = 0.42 * outsideFade;
         shellMat.opacity = 0.09 * outsideFade;
         shellMat2.opacity = 0.05 * outsideFade;
         auraMat.opacity = (0.32 + Math.sin(t * 1.2) * 0.1) * outsideFade;
-        core.material.opacity = (0.05 + (Math.sin(t * 1.6) * 0.5 + 0.5) * 0.05) * (0.4 + zoomT * 0.8);
-
+        signalMat.opacity = 0.95 * outsideFade;
+        core.material.opacity = (0.05 + (Math.sin(t * 1.6) * 0.5 + 0.5) * 0.05) * outsideFade;
         aura.rotation.y = -t * 0.06;
         ringGroup.rotation.z = t * 0.08;
         ringGroup.rotation.x = Math.sin(t * 0.2) * 0.1;
         ring1.material.opacity = (0.08 + (Math.sin(t * 1.4) * 0.5 + 0.5) * 0.08) * outsideFade;
 
-        // animate signal particles along nodes
         const posAttr = signalGeo.getAttribute('position');
         for (let i = 0; i < signalCount; i++) {
           const b = signalBase[i];
@@ -572,22 +651,19 @@
         }
         posAttr.needsUpdate = true;
 
-        // inner firing
+        // real-time neural firing inside
         if (zoomT > 0.02) {
           const fPos = fireGeo.getAttribute('position');
           for (let i = 0; i < fireCount; i++) {
             const s = fireState[i];
-            s.t += s.speed * (1 + zoomT * 0.6);
+            s.t += s.speed * (1 + zoomT * 0.5);
             if (s.t >= 1) resetFire(i);
             const p = s.pair.a.clone().lerp(s.pair.b, s.t);
-            // add a little electric jitter
-            const jitter = 0.012 + zoomT * 0.01;
-            p.x += Math.sin(t * 10 + i) * jitter;
-            p.y += Math.cos(t * 8 + i * 0.5) * jitter;
-            p.z += Math.sin(t * 6 + i * 0.3) * jitter * 0.6;
-            fPos.array[i*3] = p.x;
-            fPos.array[i*3+1] = p.y;
-            fPos.array[i*3+2] = p.z;
+            const j = 0.012 + zoomT * 0.008;
+            p.x += Math.sin(t * 10 + i) * j;
+            p.y += Math.cos(t * 8 + i * 0.5) * j;
+            p.z += Math.sin(t * 6 + i * 0.3) * j * 0.6;
+            fPos.array[i*3] = p.x; fPos.array[i*3+1] = p.y; fPos.array[i*3+2] = p.z;
           }
           fPos.needsUpdate = true;
 
@@ -596,15 +672,11 @@
             const sp = sparkState[i];
             sp.life -= sp.speed;
             if (sp.life <= 0) resetSpark(i);
-            // subtle drift
             sPos.array[i*3] = sp.p.x + Math.sin(t * 2 + i) * 0.01;
             sPos.array[i*3+1] = sp.p.y + Math.cos(t * 2.4 + i) * 0.01;
             sPos.array[i*3+2] = sp.p.z + Math.sin(t * 1.8 + i) * 0.01;
           }
           sPos.needsUpdate = true;
-
-          innerGroup.rotation.y = Math.sin(t * 0.12) * 0.18;
-          innerGroup.rotation.x = Math.sin(t * 0.08) * 0.06;
         }
       } else {
         group.rotation.y = 0.4;
@@ -615,6 +687,7 @@
     }
     requestAnimationFrame(frame);
   }
+
 
   /* ------------------------------------------
      2. NEURON CALCULATOR
@@ -931,8 +1004,8 @@
         const weight = focusData.weights[i] !== undefined ? focusData.weights[i] : 0.05;
         // background intensity based on weight
         const alpha = Math.max(0, Math.min(1, weight));
-        span.style.background = 'rgba(232, 131, 90, ' + (alpha * 0.22).toFixed(3) + ')';
-        span.style.boxShadow = alpha > 0.3 ? '0 0 ' + (18 * alpha).toFixed(0) + 'px rgba(232,131,90,' + (alpha * 0.18).toFixed(3) + ')' : 'none';
+        span.style.background = 'rgba(255, 255, 255, ' + (alpha * 0.16).toFixed(3) + ')';
+        span.style.boxShadow = alpha > 0.3 ? '0 0 ' + (14 * alpha).toFixed(0) + 'px rgba(255,255,255,' + (alpha * 0.08).toFixed(3) + ')' : 'none';
 
         const wEl = document.createElement('span');
         wEl.className = 'attn-w';
@@ -967,7 +1040,7 @@
         span.className = 'attn-word' + (i === iFocus ? ' is-focus' : '');
         const weight = data.weights[i];
         const alpha = Math.max(0, Math.min(1, weight));
-        span.style.background = 'rgba(232, 131, 90, ' + (alpha * 0.22).toFixed(3) + ')';
+        span.style.background = 'rgba(255, 255, 255, ' + (alpha * 0.16).toFixed(3) + ')';
         const wEl = document.createElement('span'); wEl.className='attn-w'; wEl.textContent = w;
         const sEl = document.createElement('span'); sEl.className='attn-s'; sEl.textContent = alpha.toFixed(2);
         span.appendChild(wEl); span.appendChild(sEl);
